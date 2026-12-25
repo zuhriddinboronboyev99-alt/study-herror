@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+    function admin() { return signedIn() && request.auth.token.admin == true; }
+
+    match /users/{uid} {
+      allow read: if owns(uid) || admin();
+      allow create: if owns(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'firstName', 'lastName', 'email', 'avatar', 'dailyGoal', 'theme', 'createdAt', 'xp', 'level', 'streak', 'completedTasks', 'studyMinutes'])
+        && request.resource.data.uid == uid
+        && request.resource.data.xp == 0
+        && request.resource.data.level == 1
+        && request.resource.data.streak == 0
+        && request.resource.data.completedTasks == 0
+        && request.resource.data.studyMinutes == 0;
+      allow update: if owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['firstName', 'lastName', 'avatar', 'dailyGoal', 'theme', 'updatedAt'])
+        && request.resource.data.uid == resource.data.uid;
+      allow delete: if false;
+
+      match /tasks/{taskId} {
+        allow read: if owns(uid) || admin();
+        allow create: if owns(uid)
+          && request.resource.data.keys().hasOnly(['title', 'subjectId', 'subjectName', 'dueDate', 'notes', 'xpReward', 'completed', 'createdAt'])
+          && request.resource.data.completed == false
+          && request.resource.data.xpReward is int
+          && request.resource.data.xpReward >= 5
+          && request.resource.data.xpReward <= 50;
+        allow update: if owns(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'subjectId', 'subjectName', 'dueDate', 'notes', 'xpReward'])
+          && resource.data.completed == false
+          && request.resource.data.xpReward is int
+          && request.resource.data.xpReward >= 5
+          && request.resource.data.xpReward <= 50;
+        allow delete: if owns(uid) && resource.data.completed == false;
+      }
+      match /results/{resultId} {
+        allow read: if owns(uid) || admin();
+        allow create: if owns(uid)
+          && request.resource.data.keys().hasOnly(['subjectId', 'subjectName', 'quizTitle', 'score', 'total', 'percentage', 'correct', 'wrong', 'answers', 'createdAt'])
+          && request.resource.data.score is int
+          && request.resource.data.total is int
+          && request.resource.data.percentage is int;
+        allow update, delete: if false;
+      }
+      match /plans/{planId} {
+        allow read: if owns(uid);
+        allow create: if owns(uid) && request.resource.data.keys().hasOnly(['subjectId', 'subjectName', 'topic', 'day', 'time', 'reminder', 'completed', 'createdAt']);
+        allow update: if owns(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subjectId', 'subjectName', 'topic', 'day', 'time', 'reminder', 'completed']);
+        allow delete: if owns(uid);
+      }
+      match /progress/{progressId} {
+        allow read: if owns(uid);
+        allow write: if false;
+      }
+    }
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow create: if owns(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'avatar', 'xp', 'level', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.avatar is string
+        && request.resource.data.xp == 0
+        && request.resource.data.level == 1;
+      allow update: if owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'avatar', 'updatedAt']);
+      allow delete: if false;
+    }
+    match /weeklyXp/{week}/users/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /subjects/{subjectId} {
+      allow read: if signedIn();
+      allow write: if admin();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
