@@ -320,6 +320,9 @@ button:disabled { opacity: .55; cursor: not-allowed !important; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .error-box, .success-box { border: 1px solid #fb718549; border-radius: 9px; padding: 10px 12px; color: #ff9aa5; background: #fb718510; font-size: 10px; line-height: 1.6; }
 .success-box { border-color: #4bd3a24d; color: #73dfb7; background: #4bd3a20e; }
+.notice-error { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.notice-close { flex: 0 0 auto; display: grid; place-items: center; padding: 1px; border: 0; color: inherit; background: transparent; cursor: pointer; opacity: .75; }
+.notice-close:hover { opacity: 1; }
 .task-toolbar + .panel { padding-top: 18px; }
 .stats-grid.result-stats { margin: 23px 0 15px; }
 .results-chart { margin-bottom: 15px; }

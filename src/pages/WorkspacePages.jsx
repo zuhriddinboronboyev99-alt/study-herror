@@ -17,7 +17,6 @@ import {
   saveProfileChangesLocally, syncProfileChanges
 } from "../services/data.js";
 import { dateLabel, initials, levelProgress } from "../utils/format.js";
-import { visibleErrorMessage } from "../utils/errorMessage.js";
 import Loading from "../components/Loading.jsx";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { db } from "../firebase/config.js";
@@ -32,8 +31,13 @@ function Panel({ title, subtitle, action, children, className = "" }) {
 }
 function Notice({ children, type = "error" }) {
   const { t } = useAuth();
-  const content = typeof children === "string" ? visibleErrorMessage(children) : children;
-  return content ? <div className={type === "error" ? "error-box" : "success-box"} role={type === "error" ? "alert" : "status"}>{typeof content === "string" ? t(content) : content}</div> : null;
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => setDismissed(false), [children]);
+  if (!children || dismissed) return null;
+  return <div className={`${type === "error" ? "error-box notice-error" : "success-box"}`} role={type === "error" ? "alert" : "status"}>
+    <span>{typeof children === "string" ? t(children) : children}</span>
+    {type === "error" && <button className="notice-close" type="button" aria-label={t("Yopish")} onClick={() => setDismissed(true)}><X size={14} /></button>}
+  </div>;
 }
 function useRecords(name, sort = "createdAt") {
   const { user } = useAuth();
