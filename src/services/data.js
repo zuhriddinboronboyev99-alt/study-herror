@@ -10,6 +10,7 @@ import {
 
 const userRef = (uid) => doc(db, "users", uid);
 const subcollection = (uid, name) => collection(db, "users", uid, name);
+const pendingProfileKey = (uid) => `studyHeroPendingProfile:${uid}`;
 const isDemo = isDemoUid;
 const requireFirebase = () => {
   if (!db || !functions) throw new Error("Firebase sozlanmagan. .env.local qiymatlarini tekshirib, ilovani qayta ishga tushiring.");
@@ -45,12 +46,42 @@ const updateDemoRecord = (name, recordId, changes, uid) => updateDemoCollection(
   if (!found) throw new Error("Ma’lumot topilmadi yoki o‘chirib yuborilgan.");
   return next;
 });
+const getPendingProfileChanges = (uid) => {
+  const stored = localStorage.getItem(pendingProfileKey(uid));
+  return stored ? JSON.parse(stored) : {};
+};
+export function saveProfileChangesLocally(uid, changes) {
+  const pending = { ...getPendingProfileChanges(uid), ...changes };
+  localStorage.setItem(pendingProfileKey(uid), JSON.stringify(pending));
+}
+export async function syncProfileChanges(uid) {
+  const pending = getPendingProfileChanges(uid);
+  if (!Object.keys(pending).length) return false;
+  requireFirebase();
+  await updateDoc(userRef(uid), { ...pending, updatedAt: serverTimestamp() });
+  if (pending.firstName !== undefined || pending.lastName !== undefined || pending.avatar !== undefined) {
+    const profile = await getProfile(uid);
+    if (profile) {
+      await updateDoc(doc(db, "publicProfiles", uid), {
+        displayName: `${profile.firstName || ""} ${profile.lastName || ""}`.trim(),
+        avatar: profile.avatar || "", updatedAt: serverTimestamp()
+      });
+    }
+  }
+  const latest = getPendingProfileChanges(uid);
+  const remaining = Object.fromEntries(
+    Object.entries(latest).filter(([key, value]) => !Object.is(value, pending[key]))
+  );
+  if (Object.keys(remaining).length) localStorage.setItem(pendingProfileKey(uid), JSON.stringify(remaining));
+  else localStorage.removeItem(pendingProfileKey(uid));
+  return true;
+}
 
 export async function getProfile(uid) {
   if (isDemo(uid)) return readDemoProfile(uid);
   requireFirebase();
   const snapshot = await getDoc(userRef(uid));
-  return snapshot.exists() ? snapshot.data() : null;
+  return snapshot.exists() ? { ...snapshot.data(), ...getPendingProfileChanges(uid) } : null;
 }
 
 export async function createProfile(user, firstName, lastName) {
@@ -89,15 +120,8 @@ export async function updateProfile(uid, changes) {
     return;
   }
   requireFirebase();
-  await updateDoc(userRef(uid), { ...changes, updatedAt: serverTimestamp() });
-  if (changes.firstName !== undefined || changes.lastName !== undefined || changes.avatar !== undefined) {
-    const profile = await getProfile(uid);
-    if (!profile) return;
-    await updateDoc(doc(db, "publicProfiles", uid), {
-      displayName: `${profile.firstName || ""} ${profile.lastName || ""}`.trim(),
-      avatar: profile.avatar || "", updatedAt: serverTimestamp()
-    });
-  }
+  saveProfileChangesLocally(uid, changes);
+  await syncProfileChanges(uid);
 }
 
 export async function listCollection(uid, name, sortField = "createdAt") {

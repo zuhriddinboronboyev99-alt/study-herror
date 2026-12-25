@@ -13,9 +13,11 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { subjects, getSubject } from "../data/subjects.js";
 import {
   addTask, completeTask, editTask, getLeaderboard, getProgress, listCollection,
-  completeLesson, getWeeklyLeaderboard, removeTask, savePlan, saveResult, updateProfile, editPlan, removePlan
+  completeLesson, getWeeklyLeaderboard, removeTask, savePlan, saveResult, updateProfile, editPlan, removePlan,
+  saveProfileChangesLocally, syncProfileChanges
 } from "../services/data.js";
 import { dateLabel, initials, levelProgress } from "../utils/format.js";
+import { visibleErrorMessage } from "../utils/errorMessage.js";
 import Loading from "../components/Loading.jsx";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { db } from "../firebase/config.js";
@@ -30,7 +32,8 @@ function Panel({ title, subtitle, action, children, className = "" }) {
 }
 function Notice({ children, type = "error" }) {
   const { t } = useAuth();
-  return children ? <div className={type === "error" ? "error-box" : "success-box"} role={type === "error" ? "alert" : "status"}>{typeof children === "string" ? t(children) : children}</div> : null;
+  const content = typeof children === "string" ? visibleErrorMessage(children) : children;
+  return content ? <div className={type === "error" ? "error-box" : "success-box"} role={type === "error" ? "alert" : "status"}>{typeof content === "string" ? t(content) : content}</div> : null;
 }
 function useRecords(name, sort = "createdAt") {
   const { user } = useAuth();
@@ -392,23 +395,61 @@ export function AchievementsPage() {
   </>;
 }
 export function ProfilePage() {
-  const { user, profile, refreshProfile, t } = useAuth();
+  const { user, profile, profileError, applyLocalProfileChanges, t } = useAuth();
   const results = useRecords("results");
   const [form, setForm] = useState({ firstName: profile?.firstName || "", lastName: profile?.lastName || "", avatar: profile?.avatar || "", dailyGoal: profile?.dailyGoal || 60 });
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const saveRequest = useRef(0);
   useEffect(() => setForm({ firstName: profile?.firstName || "", lastName: profile?.lastName || "", avatar: profile?.avatar || "", dailyGoal: profile?.dailyGoal || 60 }), [profile]);
   const save = async (event) => {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
-    try { await updateProfile(user.uid, { ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim(), avatar: form.avatar.trim(), dailyGoal: Number(form.dailyGoal) }); await refreshProfile(); setNotice("Profilingiz muvaffaqiyatli yangilandi."); }
+    const request = ++saveRequest.current;
+    const changes = { ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim(), avatar: form.avatar.trim(), dailyGoal: Number(form.dailyGoal) };
+    try {
+      if (user.isDemo) {
+        await updateProfile(user.uid, changes);
+        applyLocalProfileChanges(changes);
+        setNotice("Profilingiz muvaffaqiyatli yangilandi.");
+        return;
+      }
+      saveProfileChangesLocally(user.uid, changes);
+      applyLocalProfileChanges(changes);
+      const cloudSave = syncProfileChanges(user.uid).then(
+        () => ({ saved: true }),
+        (cause) => ({ error: cause })
+      );
+      let timeoutId;
+      const result = await Promise.race([
+        cloudSave,
+        new Promise((resolve) => { timeoutId = window.setTimeout(() => resolve({ timedOut: true }), 10000); })
+      ]);
+      window.clearTimeout(timeoutId);
+      if (result.timedOut) {
+        setError(t("Qurilmaga saqlandi, ammo Firebase hali tasdiqlamadi. Internetni tekshiring; tasdiqlangach boshqa qurilmalarda ham ko‘rinadi."));
+        cloudSave.then((lateResult) => {
+          if (request !== saveRequest.current) return;
+          if (lateResult.saved) {
+            setError("");
+            setNotice("Profil Firebase’da saqlandi. Boshqa qurilmalarda ham ko‘rinadi.");
+          } else {
+            setError(t("Qurilmada saqlandi, lekin Firebase bilan sinxronlab bo‘lmadi: {error}", { error: lateResult.error.message || "Profilni yangilab bo‘lmadi." }));
+          }
+        });
+      } else if (result.error) {
+        setError(t("Qurilmada saqlandi, lekin Firebase bilan sinxronlab bo‘lmadi: {error}", { error: result.error.message || "Profilni yangilab bo‘lmadi." }));
+      } else {
+        setNotice("Profil Firebase’da saqlandi. Boshqa qurilmalarda ham ko‘rinadi.");
+      }
+    }
     catch (e) { setError(e.message || "Profilni yangilab bo‘lmadi."); }
     finally { setBusy(false); }
   };
   return <>
     <PageHeading eyebrow="SHAXSIY MA’LUMOTLAR" title="Profil" description="Hisobingiz va o‘quv maqsadlaringizni boshqaring." />
-    <Notice>{error}</Notice>{notice && <Notice type="success">{notice}</Notice>}
-    <div className="profile-layout"><Panel title="Profil ma’lumotlari" subtitle={t(user.isDemo ? "O‘zgarishlar shu brauzerda saqlanadi." : "O‘zgarishlar Firebase Firestore’da saqlanadi.")}><form className="modal-form profile-form" onSubmit={save}><div className="profile-avatar-edit"><span className="avatar profile-avatar-large">{form.avatar ? <img src={form.avatar} alt="" /> : initials(`${profile?.firstName} ${profile?.lastName}`)}</span><label className="avatar-input-label">{t("Avatar rasmi URL")}<input type="url" value={form.avatar} onChange={(e) => setForm({ ...form, avatar: e.target.value })} placeholder="https://..." /></label></div><div className="form-row"><label>{t("Ism")}<input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required maxLength={50} /></label><label>{t("Familiya")}<input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required maxLength={50} /></label></div><label>{t("Email")}<input value={profile?.email || user.email || ""} disabled /></label><label>{t("Kunlik maqsad (daqiqa)")}<select value={form.dailyGoal} onChange={(e) => setForm({ ...form, dailyGoal: e.target.value })}>{[15, 30, 45, 60, 90, 120].map((minute) => <option key={minute} value={minute}>{minute} {t("daqiqa")}</option>)}</select></label><button className="button button-primary" disabled={busy}>{busy ? t("Saqlanmoqda...") : t("O‘zgarishlarni saqlash")} <Save size={16} /></button></form></Panel><div className="profile-right"><Panel title="O‘quv statistikasi"><div className="profile-stat-list"><div><span>{t("Joriy daraja")}</span><b>{t("Level")} {profile?.level || 1}</b></div><div><span>{t("Jami XP")}</span><b>{profile?.xp || 0} XP</b></div><div><span>{t("Bajarilgan vazifalar")}</span><b>{profile?.completedTasks || 0}</b></div><div><span>{t("O‘qish vaqti")}</span><b>{profile?.studyMinutes || 0} {t("daqiqa")}</b></div><div><span>{t("Ketma-ket kunlar")}</span><b>{profile?.streak || 0} {t("kun")}</b></div><div><span>{t("Topshirilgan testlar")}</span><b>{results.records.length}</b></div></div></Panel><Panel title="O‘rganilayotgan fanlar"><div className="profile-subject-tags">{subjects.slice(0, 11).map((item) => <Link key={item.id} to={`/fanlar/${item.id}`} className="subject-tag" style={{ "--subject-color": item.color }}>{item.icon} {t(item.name)}</Link>)}</div></Panel></div></div>
+    <Notice>{error || profileError}</Notice>{notice && <Notice type="success">{notice}</Notice>}
+    <div className="profile-layout"><Panel title="Profil ma’lumotlari" subtitle={t(user.isDemo ? "O‘zgarishlar shu brauzerda saqlanadi." : "O‘zgarishlar qurilmada saqlanadi va internet qaytganda Firebase bilan sinxronlanadi.")}><form className="modal-form profile-form" onSubmit={save}><div className="profile-avatar-edit"><span className="avatar profile-avatar-large">{form.avatar ? <img src={form.avatar} alt="" /> : initials(`${profile?.firstName} ${profile?.lastName}`)}</span><label className="avatar-input-label">{t("Avatar rasmi URL")}<input type="url" value={form.avatar} onChange={(e) => setForm({ ...form, avatar: e.target.value })} placeholder="https://..." /></label></div><div className="form-row"><label>{t("Ism")}<input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required maxLength={50} /></label><label>{t("Familiya")}<input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required maxLength={50} /></label></div><label>{t("Email")}<input value={profile?.email || user.email || ""} disabled /></label><label>{t("Kunlik maqsad (daqiqa)")}<select value={form.dailyGoal} onChange={(e) => setForm({ ...form, dailyGoal: e.target.value })}>{[15, 30, 45, 60, 90, 120].map((minute) => <option key={minute} value={minute}>{minute} {t("daqiqa")}</option>)}</select></label><button className="button button-primary" disabled={busy}>{busy ? t("Saqlanmoqda...") : t("O‘zgarishlarni saqlash")} <Save size={16} /></button></form></Panel><div className="profile-right"><Panel title="O‘quv statistikasi"><div className="profile-stat-list"><div><span>{t("Joriy daraja")}</span><b>{t("Level")} {profile?.level || 1}</b></div><div><span>{t("Jami XP")}</span><b>{profile?.xp || 0} XP</b></div><div><span>{t("Bajarilgan vazifalar")}</span><b>{profile?.completedTasks || 0}</b></div><div><span>{t("O‘qish vaqti")}</span><b>{profile?.studyMinutes || 0} {t("daqiqa")}</b></div><div><span>{t("Ketma-ket kunlar")}</span><b>{profile?.streak || 0} {t("kun")}</b></div><div><span>{t("Topshirilgan testlar")}</span><b>{results.records.length}</b></div></div></Panel><Panel title="O‘rganilayotgan fanlar"><div className="profile-subject-tags">{subjects.slice(0, 11).map((item) => <Link key={item.id} to={`/fanlar/${item.id}`} className="subject-tag" style={{ "--subject-color": item.color }}>{item.icon} {t(item.name)}</Link>)}</div></Panel></div></div>
   </>;
 }
 

@@ -5,6 +5,7 @@ import { BookOpenCheck, CheckCircle2, LogOut, MailCheck, RefreshCw, Sparkles } f
 import { auth } from "../firebase/config.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import Loading from "../components/Loading.jsx";
+import { visibleErrorMessage } from "../utils/errorMessage.js";
 
 export default function VerifyEmailPage() {
   const { user, emailVerified, loading, reloadUser, t } = useAuth();
@@ -13,6 +14,7 @@ export default function VerifyEmailPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const navigate = useNavigate();
+  const displayError = visibleErrorMessage(error);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -92,7 +94,7 @@ export default function VerifyEmailPage() {
           <p className="muted">
             <b>{user.email}</b> {t("manziliga tasdiqlash havolasi yuborildi. Davom etish uchun havolani bosing, so‘ng pastdagi tugmani bosing.")}
           </p>
-          {error && <div className="error-box" role="alert">{t(error)}</div>}
+          {displayError && <div className="error-box" role="alert">{t(displayError)}</div>}
           {notice && <div className="success-box" role="status">{t(notice)}</div>}
           <div className="verify-actions">
             <button type="button" disabled={busy} className="button button-primary auth-submit" onClick={checkVerification}>

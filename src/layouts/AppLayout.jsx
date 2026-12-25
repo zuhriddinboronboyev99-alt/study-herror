@@ -9,6 +9,7 @@ import { auth } from "../firebase/config.js";
 import { updateProfile } from "../services/data.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { initials } from "../utils/format.js";
+import { visibleErrorMessage } from "../utils/errorMessage.js";
 
 const nav = [
   { label: "Bosh sahifa", path: "/", icon: Home, end: true },
@@ -27,6 +28,8 @@ export default function AppLayout() {
   const [themeError, setThemeError] = useState("");
   const themeRequest = useRef(0);
   const navigate = useNavigate();
+  const displayLogoutError = visibleErrorMessage(logoutError);
+  const displayThemeError = visibleErrorMessage(themeError);
   const switchTheme = async () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
     const request = ++themeRequest.current;
@@ -74,8 +77,8 @@ export default function AppLayout() {
           <div className="breadcrumb"><span>Study Hero</span><span className="crumb-sep">/</span><b>{t("Bilim sari yo‘l")}</b></div>
           <div className="topbar-right"><div className="top-xp"><span>✦</span>{profile?.xp || 0} XP</div><button className="icon-button theme-toggle" onClick={switchTheme} aria-label={t(theme === "dark" ? "Yorug‘ rejimni yoqish" : "Qorong‘i rejimni yoqish")} aria-pressed={theme === "light"} title={t(theme === "dark" ? "Yorug‘ rejimni yoqish" : "Qorong‘i rejimni yoqish")}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button><Link className="top-avatar" to="/profil">{profile?.avatar ? <img src={profile.avatar} alt={t("Profil")} /> : initials(`${profile?.firstName || ""} ${profile?.lastName || ""}`)}</Link></div>
         </header>
-        {logoutError && <div className="error-box logout-error" role="alert">{t(logoutError)}</div>}
-        {themeError && <div className="error-box logout-error" role="alert">{t("Rejim qurilmada qo‘llandi, ammo profilga saqlanmadi: {error}", { error: themeError })}</div>}
+        {displayLogoutError && <div className="error-box logout-error" role="alert">{t(displayLogoutError)}</div>}
+        {displayThemeError && <div className="error-box logout-error" role="alert">{t("Rejim qurilmada qo‘llandi, ammo profilga saqlanmadi: {error}", { error: displayThemeError })}</div>}
         {user?.isDemo && <div className="demo-mode-banner"><b>{t("Demo rejimi")}</b><span>{t("Ma’lumotlar faqat shu brauzerda saqlanadi; Firebase bulutiga ulanmagan.")}</span><Link className="demo-mode-link" to="/sozlamalar">{t("Batafsil")}</Link></div>}
         <div className="page-content"><Outlet /></div>
         <footer className="app-footer"><span>© 2026 STUDY HERO</span><span>{t("Bilim — eng yaxshi sarmoya.")} <span className="footer-star">✦</span></span></footer>

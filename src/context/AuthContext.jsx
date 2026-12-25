@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, firebaseReady, missingFirebaseKeys } from "../firebase.js";
-import { getProfile } from "../services/data.js";
+import { getProfile, syncProfileChanges } from "../services/data.js";
 import { deactivateDemoSession, DEMO_UID, readDemoProfile, saveDemoProfile } from "../utils/demoStorage.js";
 import { supportedLanguages, translate } from "../utils/i18n.js";
 
@@ -85,6 +85,24 @@ export function AuthProvider({ children }) {
     return () => { active = false; unsubscribe(); };
   }, [firebaseReady, initialDemo]);
 
+  useEffect(() => {
+    if (!firebaseReady || !user || user.isDemo) return;
+    let active = true;
+    const syncPendingProfile = () => {
+      syncProfileChanges(user.uid).then((synced) => {
+        if (active && synced) setProfileError("");
+      }).catch((error) => {
+        if (active) setProfileError(error.message || "Profilni Firebase bilan sinxronlab bo‘lmadi.");
+      });
+    };
+    syncPendingProfile();
+    window.addEventListener("online", syncPendingProfile);
+    return () => {
+      active = false;
+      window.removeEventListener("online", syncPendingProfile);
+    };
+  }, [firebaseReady, user?.uid, user?.isDemo]);
+
   const reloadUser = async () => {
     if (!auth?.currentUser) return false;
     await auth.currentUser.reload();
@@ -107,6 +125,9 @@ export function AuthProvider({ children }) {
     setThemeState(nextTheme);
     const uid = user?.uid || initialDemo?.uid;
     if (uid) localStorage.setItem(themeKey(uid), nextTheme);
+  };
+  const applyLocalProfileChanges = (changes) => {
+    setProfile((current) => current ? { ...current, ...changes } : current);
   };
   const setLanguage = (nextLanguage) => {
     if (!supportedLanguages.some(({ value }) => value === nextLanguage)) throw new Error("Interfeys tili noto‘g‘ri.");
@@ -136,7 +157,7 @@ export function AuthProvider({ children }) {
     user, profile, theme, setTheme, language, setLanguage,
     t: (text, values) => translate(text, language, values),
     emailVerified, loading, profileError, refreshProfile, reloadUser, startDemoSession, endDemoSession,
-    isSettingUpProfile, beginProfileSetup, endProfileSetup,
+    isSettingUpProfile, beginProfileSetup, endProfileSetup, applyLocalProfileChanges,
     firebaseReady, missingFirebaseKeys
   }), [user, profile, theme, language, emailVerified, loading, profileError, isSettingUpProfile]);
   useEffect(() => { document.documentElement.lang = language; }, [language]);

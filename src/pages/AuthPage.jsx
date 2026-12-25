@@ -13,6 +13,7 @@ import {
 } from "../services/authApi.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { demoUidForEmail, readDemoProfile } from "../utils/demoStorage.js";
+import { visibleErrorMessage } from "../utils/errorMessage.js";
 
 function GoogleIcon() {
   return (
@@ -82,6 +83,7 @@ export default function AuthPage({ initialMode = "login", configError }) {
     const timer = setTimeout(() => setResendCooldown((value) => value - 1), 1000);
     return () => clearTimeout(timer);
   }, [resendCooldown]);
+  const displayError = visibleErrorMessage(error);
 
   const enterDemo = () => {
     const normalizedEmail = email.trim().toLowerCase() || "demo@studyhero.uz";
@@ -387,7 +389,7 @@ export default function AuthPage({ initialMode = "login", configError }) {
                 </div>
               )}
               {mode === "login" && <button type="button" className="text-button forgot-link" onClick={() => switchMode("forgot")}>{t("Parolni unutdingizmi?")}</button>}
-              {error && <div className="error-box" role="alert">{t(error)}</div>}
+              {displayError && <div className="error-box" role="alert">{t(displayError)}</div>}
               {notice && <div className="success-box">{t(notice)}</div>}
               <button disabled={busy || !firebaseReady} className="button button-primary auth-submit">{busy ? t("Bajarilmoqda...") : t(submitLabel)} <ArrowRight size={17} /></button>
             </form>
