@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import Loading from "../components/Loading.jsx";
 
 export default function VerifyEmailPage() {
-  const { user, emailVerified, loading, reloadUser } = useAuth();
+  const { user, emailVerified, loading, reloadUser, t } = useAuth();
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState("");
@@ -78,34 +78,34 @@ export default function VerifyEmailPage() {
       <section className="auth-hero">
         <div className="auth-orb orb-one" /><div className="auth-orb orb-two" />
         <div className="auth-hero-content">
-          <span className="eyebrow"><Sparkles size={15} /> XAVFSIZ KIRISH</span>
-          <h1>Emailingizni<br /><span>tasdiqlang.</span></h1>
-          <p>Hisobingiz xavfsizligi uchun pochtangizga yuborilgan havolani bosib tasdiqlashingiz kerak.</p>
+          <span className="eyebrow"><Sparkles size={15} /> {t("XAVFSIZ KIRISH")}</span>
+          <h1>{t("Emailingizni")}<br /><span>{t("tasdiqlang.")}</span></h1>
+          <p>{t("Hisobingiz xavfsizligi uchun pochtangizga yuborilgan havolani bosib tasdiqlashingiz kerak.")}</p>
         </div>
-        <div className="auth-hero-footer">Bilim — eng yaxshi sarmoya.</div>
+        <div className="auth-hero-footer">{t("Bilim — eng yaxshi sarmoya.")}</div>
       </section>
       <section className="auth-panel">
         <div className="auth-panel-inner">
           <span className="verify-icon-badge"><MailCheck size={26} /></span>
-          <span className="auth-kicker">EMAIL TASDIQLASH</span>
-          <h2>Pochtangizni tekshiring</h2>
+          <span className="auth-kicker">{t("EMAIL TASDIQLASH")}</span>
+          <h2>{t("Pochtangizni tekshiring")}</h2>
           <p className="muted">
-            <b>{user.email}</b> manziliga tasdiqlash havolasi yuborildi. Davom etish uchun havolani bosing, so‘ng pastdagi tugmani bosing.
+            <b>{user.email}</b> {t("manziliga tasdiqlash havolasi yuborildi. Davom etish uchun havolani bosing, so‘ng pastdagi tugmani bosing.")}
           </p>
-          {error && <div className="error-box" role="alert">{error}</div>}
-          {notice && <div className="success-box" role="status">{notice}</div>}
+          {error && <div className="error-box" role="alert">{t(error)}</div>}
+          {notice && <div className="success-box" role="status">{t(notice)}</div>}
           <div className="verify-actions">
             <button type="button" disabled={busy} className="button button-primary auth-submit" onClick={checkVerification}>
-              <CheckCircle2 size={17} /> {busy ? "Tekshirilmoqda..." : "Tasdiqladim, davom etish"}
+              <CheckCircle2 size={17} /> {t(busy ? "Tekshirilmoqda..." : "Tasdiqladim, davom etish")}
             </button>
             <button type="button" disabled={busy || cooldown > 0} className="button button-secondary google-button" onClick={resendVerification}>
-              <RefreshCw size={16} /> {cooldown > 0 ? `Qayta yuborish (${cooldown}s)` : "Tasdiqlash xabarini qayta yuborish"}
+              <RefreshCw size={16} /> {cooldown > 0 ? `${t("Qayta yuborish")} (${cooldown}s)` : t("Tasdiqlash xabarini qayta yuborish")}
             </button>
             <button type="button" disabled={busy} className="text-button verify-logout" onClick={handleLogout}>
-              <LogOut size={15} /> Boshqa hisob bilan kirish
+              <LogOut size={15} /> {t("Boshqa hisob bilan kirish")}
             </button>
           </div>
-          <div className="auth-legal">Xabar kelmasa, Spam yoki Promotions papkasini tekshiring.</div>
+          <div className="auth-legal">{t("Xabar kelmasa, Spam yoki Promotions papkasini tekshiring.")}</div>
         </div>
       </section>
     </main>

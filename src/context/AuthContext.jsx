@@ -3,9 +3,15 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth, firebaseReady, missingFirebaseKeys } from "../firebase.js";
 import { getProfile } from "../services/data.js";
 import { deactivateDemoSession, DEMO_UID, readDemoProfile, saveDemoProfile } from "../utils/demoStorage.js";
+import { supportedLanguages, translate } from "../utils/i18n.js";
 
 const AuthContext = createContext(null);
 const themeKey = (uid) => `studyHeroTheme:${uid}`;
+const languageKey = "studyHeroLanguage";
+const readLanguagePreference = () => {
+  const savedLanguage = localStorage.getItem(languageKey);
+  return supportedLanguages.some(({ value }) => value === savedLanguage) ? savedLanguage : "uz";
+};
 const readThemePreference = (uid) => {
   const savedTheme = uid ? localStorage.getItem(themeKey(uid)) : null;
   return savedTheme === "light" || savedTheme === "dark" ? savedTheme : null;
@@ -18,6 +24,7 @@ export function AuthProvider({ children }) {
   } : null);
   const [profile, setProfile] = useState(initialDemo);
   const [theme, setThemeState] = useState(() => readThemePreference(initialDemo?.uid) || initialDemo?.theme || "dark");
+  const [language, setLanguageState] = useState(readLanguagePreference);
   const [emailVerified, setEmailVerified] = useState(Boolean(initialDemo));
   const [loading, setLoading] = useState(firebaseReady && !initialDemo);
   const [profileError, setProfileError] = useState("");
@@ -101,6 +108,11 @@ export function AuthProvider({ children }) {
     const uid = user?.uid || initialDemo?.uid;
     if (uid) localStorage.setItem(themeKey(uid), nextTheme);
   };
+  const setLanguage = (nextLanguage) => {
+    if (!supportedLanguages.some(({ value }) => value === nextLanguage)) throw new Error("Interfeys tili noto‘g‘ri.");
+    setLanguageState(nextLanguage);
+    localStorage.setItem(languageKey, nextLanguage);
+  };
   const startDemoSession = (demoProfile) => {
     saveDemoProfile(demoProfile);
     setUser({
@@ -121,10 +133,13 @@ export function AuthProvider({ children }) {
     setEmailVerified(false);
   };
   const value = useMemo(() => ({
-    user, profile, theme, setTheme, emailVerified, loading, profileError, refreshProfile, reloadUser, startDemoSession, endDemoSession,
+    user, profile, theme, setTheme, language, setLanguage,
+    t: (text, values) => translate(text, language, values),
+    emailVerified, loading, profileError, refreshProfile, reloadUser, startDemoSession, endDemoSession,
     isSettingUpProfile, beginProfileSetup, endProfileSetup,
     firebaseReady, missingFirebaseKeys
-  }), [user, profile, theme, emailVerified, loading, profileError, isSettingUpProfile]);
+  }), [user, profile, theme, language, emailVerified, loading, profileError, isSettingUpProfile]);
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 export const useAuth = () => {

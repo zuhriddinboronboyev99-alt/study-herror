@@ -74,7 +74,7 @@ export default function AuthPage({ initialMode = "login", configError }) {
   const navigate = useNavigate();
   const {
     user, emailVerified, startDemoSession, isSettingUpProfile,
-    beginProfileSetup, endProfileSetup, refreshProfile, reloadUser
+    beginProfileSetup, endProfileSetup, refreshProfile, reloadUser, t
   } = useAuth();
 
   useEffect(() => {
@@ -335,83 +335,83 @@ export default function AuthPage({ initialMode = "login", configError }) {
       <section className="auth-hero">
         <div className="auth-orb orb-one" /><div className="auth-orb orb-two" />
         <div className="auth-hero-content">
-          <span className="eyebrow"><Sparkles size={15} /> BILIMINGNI KASHF ET</span>
-          <h1>Har kuni bir<br /><span>qadam oldinda.</span></h1>
-          <p>O‘rganish odatini shakllantir, maqsadlaringga erish va o‘z salohiyatingni namoyon qil.</p>
-          <div className="auth-metric"><div className="avatar-stack"><span>✦</span><span>◉</span><span>∑</span></div><span>Kelajagingni bugun qurishni boshlagin</span></div>
+          <span className="eyebrow"><Sparkles size={15} /> {t("BILIMINGNI KASHF ET")}</span>
+          <h1>{t("Har kuni bir")}<br /><span>{t("qadam oldinda.")}</span></h1>
+          <p>{t("O‘rganish odatini shakllantir, maqsadlaringga erish va o‘z salohiyatingni namoyon qil.")}</p>
+          <div className="auth-metric"><div className="avatar-stack"><span>✦</span><span>◉</span><span>∑</span></div><span>{t("Kelajagingni bugun qurishni boshlagin")}</span></div>
         </div>
-        <div className="auth-hero-footer">Bilim — eng yaxshi sarmoya.</div>
+        <div className="auth-hero-footer">{t("Bilim — eng yaxshi sarmoya.")}</div>
       </section>
       <section className="auth-panel">
         <div className="auth-panel-inner">
           <>
-            <span className="auth-kicker">{mode === "register" ? "YANGI HISOB" : mode === "forgot" ? "HISOBNI TIKLASH" : "XUSH KELIBSIZ"}</span>
-            <h2>{mode === "register" ? "Sayohatni boshlang" : mode === "forgot" ? "Parolni tiklash" : "Hisobingizga kiring"}</h2>
-            <p className="muted">{mode === "register" ? "Bepul hisob yarating va o‘rganishni boshlang." : "Bilim sari yo‘lingizni davom ettiring."}</p>
+            <span className="auth-kicker">{t(mode === "register" ? "YANGI HISOB" : mode === "forgot" ? "HISOBNI TIKLASH" : "XUSH KELIBSIZ")}</span>
+            <h2>{t(mode === "register" ? "Sayohatni boshlang" : mode === "forgot" ? "Parolni tiklash" : "Hisobingizga kiring")}</h2>
+            <p className="muted">{t(mode === "register" ? "Bepul hisob yarating va o‘rganishni boshlang." : "Bilim sari yo‘lingizni davom ettiring.")}</p>
             {!firebaseReady && <div className="demo-notice" role="status">
-              <b>Firebase ulanmagan</b>
-              <span>Haqiqiy kirish, Google Sign-In va email tasdiqlash ishlashi uchun <code>.env</code> yoki <code>.env.local</code> fayliga Firebase qiymatlarini kiriting.</span>
-              <span>Yetishmayotgan kalitlar: {(configError || []).map((key) => key.replace("VITE_FIREBASE_", "")).join(", ") || "Firebase Web app qiymatlari"}.</span>
+              <b>{t("Firebase ulanmagan")}</b>
+              <span>{t("Haqiqiy kirish, Google Sign-In va email tasdiqlash ishlashi uchun")} <code>.env</code> {t("yoki")} <code>.env.local</code> {t("fayliga Firebase qiymatlarini kiriting.")}</span>
+              <span>{t("Yetishmayotgan kalitlar:")} {(configError || []).map((key) => key.replace("VITE_FIREBASE_", "")).join(", ") || t("Firebase Web app qiymatlari")}.</span>
             </div>}
             <form onSubmit={submit} className="auth-form">
               {mode === "register" && (
                 <div className="form-row">
-                  <label>Ism<input value={firstName} disabled={showCodeStep} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" required /></label>
-                  <label>Familiya<input value={lastName} disabled={showCodeStep} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" required /></label>
+                  <label>{t("Ism")}<input value={firstName} disabled={showCodeStep} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" required /></label>
+                  <label>{t("Familiya")}<input value={lastName} disabled={showCodeStep} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" required /></label>
                 </div>
               )}
-              <label>Email manzil<input type="email" value={email} disabled={showCodeStep && !useOtpMode && mode === "register"} onChange={(e) => { setEmail(e.target.value); if (verificationStep) { resetVerification(); setNotice(""); setError(""); } }} autoComplete="email" placeholder="ism@gmail.com" required /></label>
+              <label>{t("Email manzil")}<input type="email" value={email} disabled={showCodeStep && !useOtpMode && mode === "register"} onChange={(e) => { setEmail(e.target.value); if (verificationStep) { resetVerification(); setNotice(""); setError(""); } }} autoComplete="email" placeholder="ism@gmail.com" required /></label>
               {(mode === "register" || (!useOtpMode && mode === "login")) && (
-                <label>Parol<span className="password-wrap"><input type={showPassword ? "text" : "password"} value={password} disabled={showCodeStep} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "register" ? "new-password" : "current-password"} required /><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label="Parolni ko‘rsatish">{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></span></label>
+                <label>{t("Parol")}<span className="password-wrap"><input type={showPassword ? "text" : "password"} value={password} disabled={showCodeStep} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "register" ? "new-password" : "current-password"} required /><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label={t(showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish")}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></span></label>
               )}
               {mode === "register" && (
-                <label>Parolni tasdiqlang<input type={showPassword ? "text" : "password"} value={confirm} disabled={showCodeStep} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required /></label>
+                <label>{t("Parolni tasdiqlang")}<input type={showPassword ? "text" : "password"} value={confirm} disabled={showCodeStep} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required /></label>
               )}
               {showCodeStep && (
                 <div className="verification-block">
-                  <label htmlFor="verification-code">{mode === "register" ? registrationEmail : loginEmail} ga yuborilgan 4 xonali kod
+                  <label htmlFor="verification-code">{t("{email} ga yuborilgan 4 xonali kod", { email: mode === "register" ? registrationEmail : loginEmail })}
                     <input id="verification-code" className="verification-code" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" value={verificationCode} onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="----" autoComplete="one-time-code" autoFocus required />
                   </label>
                   <div className="otp-meta">
-                    <span>Kod 5 daqiqa amal qiladi.</span>
-                    <span>Spam papkasini ham tekshiring.</span>
+                    <span>{t("Kod 5 daqiqa amal qiladi.")}</span>
+                    <span>{t("Spam papkasini ham tekshiring.")}</span>
                   </div>
                   <div className="otp-actions-row">
                     <button type="button" className="text-button otp-change-email" disabled={busy} onClick={() => { resetVerification(); setNotice(""); setError(""); }}>
-                      ← Emailni o‘zgartirish
+                      ← {t("Emailni o‘zgartirish")}
                     </button>
                     <button type="button" className="text-button resend-code" disabled={busy || resendCooldown > 0} onClick={resendCode}>
-                      {busy ? "Yuborilmoqda..." : resendCooldown > 0 ? `Qayta yuborish (${resendCooldown}s)` : "Kodni qayta yuborish"}
+                      {busy ? t("Yuborilmoqda...") : resendCooldown > 0 ? `${t("Qayta yuborish")} (${resendCooldown}s)` : t("Kodni qayta yuborish")}
                     </button>
                   </div>
                 </div>
               )}
-              {mode === "login" && <button type="button" className="text-button forgot-link" onClick={() => switchMode("forgot")}>Parolni unutdingizmi?</button>}
-              {error && <div className="error-box" role="alert">{error}</div>}
-              {notice && <div className="success-box">{notice}</div>}
-              <button disabled={busy || !firebaseReady} className="button button-primary auth-submit">{busy ? "Bajarilmoqda..." : submitLabel} <ArrowRight size={17} /></button>
+              {mode === "login" && <button type="button" className="text-button forgot-link" onClick={() => switchMode("forgot")}>{t("Parolni unutdingizmi?")}</button>}
+              {error && <div className="error-box" role="alert">{t(error)}</div>}
+              {notice && <div className="success-box">{t(notice)}</div>}
+              <button disabled={busy || !firebaseReady} className="button button-primary auth-submit">{busy ? t("Bajarilmoqda...") : t(submitLabel)} <ArrowRight size={17} /></button>
             </form>
             {mode !== "forgot" && (
               <>
-                <div className="auth-divider"><span>yoki</span></div>
+                <div className="auth-divider"><span>{t("yoki")}</span></div>
                 <button type="button" disabled={busy || !firebaseReady} className="button button-secondary google-button" onClick={handleGoogleSignIn}>
-                  <GoogleIcon /> {mode === "register" ? "Google bilan ro‘yxatdan o‘tish" : "Google bilan kirish"}
+                  <GoogleIcon /> {t(mode === "register" ? "Google bilan ro‘yxatdan o‘tish" : "Google bilan kirish")}
                 </button>
                 {firebaseReady && (
                   <button type="button" className="text-button otp-toggle-link" onClick={toggleOtpMode}>
-                    {useOtpMode ? "Standart backend / parol rejimiga qaytish" : "Firebase Cloud Functions OTP orqali kirish"}
+                    {t(useOtpMode ? "Standart backend / parol rejimiga qaytish" : "Firebase Cloud Functions OTP orqali kirish")}
                   </button>
                 )}
               </>
             )}
             {!firebaseReady && (
               <button type="button" className="button button-secondary demo-enter-button" style={{ marginTop: 10 }} onClick={enterDemo}>
-                Demo sifatida kirish <ArrowRight size={16} />
+                {t("Demo sifatida kirish")} <ArrowRight size={16} />
               </button>
             )}
-            {mode !== "forgot" && <div className="auth-switch">{mode === "register" ? "Hisobingiz bormi?" : "Hali hisobingiz yo‘qmi?"} <button className="text-button" onClick={() => switchMode(mode === "register" ? "login" : "register")}>{mode === "register" ? "Kirish" : "Ro‘yxatdan o‘tish"}</button></div>}
-            {mode === "forgot" && <button className="text-button back-link" onClick={() => switchMode("login")}>← Kirishga qaytish</button>}
-            <div className="auth-legal">Davom etish orqali platforma qoidalariga rozilik bildirasiz.</div>
+            {mode !== "forgot" && <div className="auth-switch">{t(mode === "register" ? "Hisobingiz bormi?" : "Hali hisobingiz yo‘qmi?")} <button className="text-button" onClick={() => switchMode(mode === "register" ? "login" : "register")}>{t(mode === "register" ? "Kirish" : "Ro‘yxatdan o‘tish")}</button></div>}
+            {mode === "forgot" && <button className="text-button back-link" onClick={() => switchMode("login")}>← {t("Kirish")}</button>}
+            <div className="auth-legal">{t("Davom etish orqali platforma qoidalariga rozilik bildirasiz.")}</div>
           </>
         </div>
       </section>
